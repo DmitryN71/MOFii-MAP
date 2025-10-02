@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAP Coordination Tracker - Ozon Pilot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+        .pilot-info {
+            text-align: center;
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 5px solid #2196f3;
+        }
+        .pilot-info strong {
+            color: #1565c0;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            color: #1e3c72;
+        }
+        .tab.active {
+            color: #1e3c72;
+            border-bottom-color: #1e3c72;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .input-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 2fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .input-row label {
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+        }
+        input, select {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #1e3c72;
+        }
+        button {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button.secondary {
+            background: linear-gradient(135deg, #424242, #616161);
+        }
+        button.danger {
+            background: linear-gradient(135deg, #c62828, #d32f2f);
+        }
+        .map-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .map-table th {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .map-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+        .map-table tr:hover {
+            background: #f5f5f5;
+        }
+        .status-compliant {
+            background: #c8e6c9;
+            color: #2e7d32;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .status-violation {
+            background: #ffcdd2;
+            color: #c62828;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .status-grace {
+            background: #fff9c4;
+            color: #f57f17;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .status-clearance {
+            background: #e1bee7;
+            color: #6a1b9a;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .price-diff {
+            font-weight: 600;
+        }
+        .price-diff.negative {
+            color: #c62828;
+        }
+        .price-diff.positive {
+            color: #2e7d32;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .summary-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .summary-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .alert-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        .alert-box h4 {
+            margin: 0 0 10px 0;
+            color: #856404;
+        }
+        .export-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .timestamp {
+            text-align: right;
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        @media (max-width: 768px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 MAP Coordination Tracker</h1>
+        <div class="pilot-info">
+            <strong>7-Day Pilot Program</strong> | Ozon Overlapping SKUs | Update Window: 12:00-13:00 MSK Daily | MAP = Anchor - 5% (min ₽2,000)
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('daily-tracking')">Daily MAP Tracking</button>
+            <button class="tab" onclick="showTab('map-sheet')">MAP Sheet</button>
+            <button class="tab" onclick="showTab('fbo-control')">FBO Storage Control</button>
+            <button class="tab" onclick="showTab('reports')">Reports & KPIs</button>
+        </div>
+
+        <!-- Daily MAP Tracking Tab -->
+        <div id="daily-tracking" class="tab-content active">
+            <div class="summary-cards">
+                <div class="summary-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                    <h3>Compliant SKUs</h3>
+                    <p class="value" id="compliantCount">0</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);">
+                    <h3>Violations</h3>
+                    <p class="value" id="violationCount">0</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h3>Grace Period</h3>
+                    <p class="value" id="graceCount">0</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <h3>Total SKUs</h3>
+                    <p class="value" id="totalSkus">0</p>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button onclick="addDailyCheck()">➕ Add Daily Check</button>
+                <button class="secondary" onclick="exportDailyReport()">📥 Export Daily Report</button>
+                <button class="secondary" onclick="clearDailyChecks()">🗑️ Clear All Checks</button>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-top: 0;">Add New Price Check</h3>
+                <div class="input-row">
+                    <label>SKU</label>
+                    <label>MAP Price (₽)</label>
+                    <label>Shop</label>
+                    <label>Current Price (₽)</label>
+                    <label>Status</label>
+                    <label>Action</label>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="newSku" placeholder="e.g., SMK-648M3AG-Pink">
+                    <input type="number" id="newMap" placeholder="2000">
+                    <select id="newShop">
+                        <option value="">Select Shop</option>
+                        <option value="MOFii Shop">MOFii Shop</option>
+                        <option value="Grand M LLC">Grand M LLC</option>
+                        <option value="New MOFii">New MOFii</option>
+                        <option value="MOFii Russia">MOFii Russia</option>
+                        <option value="Amy's Shop 1">Amy's Shop 1</option>
+                        <option value="Amy's Shop 2">Amy's Shop 2</option>
+                    </select>
+                    <input type="number" id="newPrice" placeholder="1900">
+                    <select id="newStatus">
+                        <option value="auto">Auto-Calculate</option>
+                        <option value="compliant">Compliant</option>
+                        <option value="violation">Violation</option>
+                        <option value="grace">Grace Period</option>
+                        <option value="clearance">Clearance</option>
+                    </select>
+                    <button onclick="addDailyCheck()">Add Check</button>
+                </div>
+            </div>
+
+            <div id="violationAlert" class="alert-box" style="display: none;">
+                <h4>⚠️ Active MAP Violations</h4>
+                <div id="violationList"></div>
+            </div>
+
+            <table class="map-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>SKU</th>
+                        <th>Shop</th>
+                        <th>MAP Price</th>
+                        <th>Current Price</th>
+                        <th>Difference</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="dailyCheckTable">
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: #999; padding: 30px;">
+                            No checks recorded today. Add your first price check above.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="timestamp" id="lastUpdate">Last updated: Never</div>
+        </div>
+
+        <!-- MAP Sheet Tab -->
+        <div id="map-sheet" class="tab-content">
+            <div class="action-buttons">
+                <button onclick="addMapEntry()">➕ Add SKU to MAP Sheet</button>
+                <button class="secondary" onclick="exportMapSheet()">📥 Export MAP Sheet</button>
+                <button class="secondary" onclick="importMapSheet()">📤 Import from File</button>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-top: 0;">Add New SKU to MAP Sheet</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                    <div>
+                        <label>SKU</label>
+                        <input type="text" id="mapSku" placeholder="e.g., SMK-648M3AG-Pink">
+                    </div>
+                    <div>
+                        <label>Product Name</label>
+                        <input type="text" id="mapProduct" placeholder="Product description">
+                    </div>
+                    <div>
+                        <label>Gold Apple Anchor (₽)</label>
+                        <input type="number" id="mapAnchor" placeholder="2500" onchange="calculateMap()">
+                    </div>
+                    <div>
+                        <label>MAP Price (Auto: Anchor - 5%)</label>
+                        <input type="number" id="mapPrice" placeholder="Auto-calculated" readonly style="background: #e0e0e0;">
+                    </div>
+                    <div>
+                        <label>Category</label>
+                        <select id="mapCategory">
+                            <option value="Standard">Standard SKU</option>
+                            <option value="Clearance">Clearance</option>
+                            <option value="New Launch">New Launch</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: flex-end;">
+                        <button onclick="addMapEntry()" style="width: 100%;">Add to MAP Sheet</button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="map-table">
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Product Name</th>
+                        <th>Gold Apple Anchor</th>
+                        <th>MAP Price</th>
+                        <th>Category</th>
+                        <th>Last Updated</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="mapSheetTable">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #999; padding: 30px;">
+                            No SKUs in MAP Sheet. Add your first SKU above.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FBO Storage Control Tab -->
+        <div id="fbo-control" class="tab-content">
+            <div class="alert-box">
+                <h4>📦 FBO Storage Fee Control Protocol (Amy's Shops)</h4>
+                <ul style="margin: 10px 0; padding-left: 20px;">
+                    <li>Pause inbound on SKUs with 30+ days stock cover</li>
+                    <li>Consolidate slow SKUs to fastest-selling shop</li>
+                    <li>Return aged stock (no sales in 21 days) to warehouse</li>
+                    <li>Target: Near-zero paid storage by month-end</li>
+                </ul>
+            </div>
+
+            <div class="action-buttons">
+                <button onclick="addFboCheck()">➕ Add Storage Check</button>
+                <button class="secondary" onclick="exportFboReport()">📥 Export Friday Report</button>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-top: 0;">Weekly Storage Check</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                    <div>
+                        <label>SKU</label>
+                        <input type="text" id="fboSku" placeholder="e.g., M5-BG">
+                    </div>
+                    <div>
+                        <label>Shop</label>
+                        <select id="fboShop">
+                            <option value="">Select Shop</option>
+                            <option value="Amy's Shop 1">Amy's Shop 1</option>
+                            <option value="Amy's Shop 2">Amy's Shop 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Current Stock</label>
+                        <input type="number" id="fboStock" placeholder="150">
+                    </div>
+                    <div>
+                        <label>Daily Sales Rate</label>
+                        <input type="number" id="fboSalesRate" placeholder="5" step="0.1">
+                    </div>
+                    <div>
+                        <label>Days of Cover</label>
+                        <input type="number" id="fboDaysCover" placeholder="Auto" readonly style="background: #e0e0e0;">
+                    </div>
+                    <div>
+                        <label>Last Sale Date</label>
+                        <input type="date" id="fboLastSale">
+                    </div>
+                    <div>
+                        <label>Action Needed</label>
+                        <select id="fboAction">
+                            <option value="None">None - OK</option>
+                            <option value="Pause Inbound">Pause Inbound (30+ days)</option>
+                            <option value="Consolidate">Consolidate to Faster Shop</option>
+                            <option value="Return">Return to Warehouse (21+ days no sales)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: flex-end;">
+                        <button onclick="addFboCheck()" style="width: 100%;">Add Check</button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="map-table">
+                <thead>
+                    <tr>
+                        <th>Check Date</th>
+                        <th>SKU</th>
+                        <th>Shop</th>
+                        <th>Stock</th>
+                        <th>Daily Sales</th>
+                        <th>Days Cover</th>
+                        <th>Last Sale</th>
+                        <th>Action Required</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="fboTable">
+                    <tr>
+                        <td colspan="9" style="text-align: center; color: #999; padding: 30px;">
+                            No storage checks recorded. Add your first check above.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Reports & KPIs Tab -->
+        <div id="reports" class="tab-content">
+            <h2>7-Day Pilot KPIs</h2>
+            
+            <div class="summary-cards">
+                <div class="summary-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h3>Days Completed</h3>
+                    <p class="value" id="pilotDays">0 / 7</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h3>Total Violations</h3>
+                    <p class="value" id="totalViolations">0</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <h3>Compliance Rate</h3>
+                    <p class="value" id="complianceRate">100%</p>
+                </div>
+                <div class="summary-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                    <h3>Gold Apple Complaints</h3>
+                    <p class="value" id="gaComplaints">0</p>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-top: 0;">Daily Pilot Status Report</h3>
+                <div style="display: grid; gap: 15px;">
+                    <div>
+                        <label>Day Number (1-7)</label>
+                        <input type="number" id="reportDay" min="1" max="7" placeholder="1">
+                    </div>
+                    <div>
+                        <label>Date</label>
+                        <input type="date" id="reportDate">
+                    </div>
+                    <div>
+                        <label>SKUs Checked</label>
+                        <input type="number" id="reportSkus" placeholder="25">
+                    </div>
+                    <div>
+                        <label>MAP Violations Found</label>
+                        <input type="number" id="reportViolations" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Gold Apple Complaints</label>
+                        <input type="number" id="reportComplaints" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Notes / Issues</label>
+                        <textarea id="reportNotes" rows="3" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 6px;" placeholder="Any issues, observations, or notes for this day..."></textarea>
+                    </div>
+                    <button onclick="addDailyReport()">Save Daily Report</button>
+                </div>
+            </div>
+
+            <h3>Pilot Progress Summary</h3>
+            <table class="map-table">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Date</th>
+                        <th>SKUs Checked</th>
+                        <th>Violations</th>
+                        <th>GA Complaints</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="pilotReportTable">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #999; padding: 30px;">
+                            No daily reports yet. Complete Day 1 above to begin tracking.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="export-section">
+                <h4>Export Options</h4>
+                <button onclick="exportFullPilotReport()">📊 Export Complete Pilot Report</button>
+                <button class="secondary" onclick="generatePilotSummary()">📋 Generate Executive Summary</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dailyChecks = [];
+        let mapSheet = [];
+        let fboChecks = [];
+        let pilotReports = [];
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function calculateMap() {
+            const anchor = parseFloat(document.getElementById('mapAnchor').value) || 0;
+            const map = Math.max(anchor * 0.95, 2000);
+            document.getElementById('mapPrice').value = Math.round(map);
+        }
+
+        function addDailyCheck() {
+            const sku = document.getElementById('newSku').value;
+            const map = parseFloat(document.getElementById('newMap').value);
+            const shop = document.getElementById('newShop').value;
+            const price = parseFloat(document.getElementById('newPrice').value);
+            const statusInput = document.getElementById('newStatus').value;
+
+            if (!sku || !map || !shop || !price) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            let status = statusInput;
+            if (statusInput === 'auto') {
+                if (price >= map) {
+                    status = 'compliant';
+                } else {
+                    status = 'violation';
+                }
+            }
+
+            const check = {
+                time: new Date().toLocaleTimeString('ru-RU'),
+                sku,
+                shop,
+                map,
+                price,
+                difference: price - map,
+                status
+            };
+
+            dailyChecks.push(check);
+            renderDailyChecks();
+            updateSummary();
+            
+            // Clear inputs
+            document.getElementById('newSku').value = '';
+            document.getElementById('newPrice').value = '';
+            document.getElementById('newStatus').value = 'auto';
+            
+            document.getElementById('lastUpdate').textContent = `Last updated: ${new Date().toLocaleString('ru-RU')}`;
+        }
+
+        function renderDailyChecks() {
+            const tbody = document.getElementById('dailyCheckTable');
+            if (dailyChecks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999; padding: 30px;">No checks recorded today. Add your first price check above.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = dailyChecks.map((check, index) => `
+                <tr>
+                    <td>${check.time}</td>
+                    <td><strong>${check.sku}</strong></td>
+                    <td>${check.shop}</td>
+                    <td>₽${check.map.toFixed(2)}</td>
+                    <td>₽${check.price.toFixed(2)}</td>
+                    <td><span class="price-diff ${check.difference < 0 ? 'negative' : 'positive'}">${check.difference >= 0 ? '+' : ''}₽${check.difference.toFixed(2)}</span></td>
+                    <td><span class="status-${check.status}">${check.status.toUpperCase()}</span></td>
+                    <td><button class="danger" style="padding: 5px 10px; font-size: 12px;" onclick="removeCheck(${index})">Delete</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function removeCheck(index) {
+            dailyChecks.splice(index, 1);
+            renderDailyChecks();
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const compliant = dailyChecks.filter(c => c.status === 'compliant').length;
+            const violations = dailyChecks.filter(c => c.status === 'violation').length;
+            const grace = dailyChecks.filter(c => c.status === 'grace').length;
+            const total = dailyChecks.length;
+
+            document.getElementById('compliantCount').textContent = compliant;
+            document.getElementById('violationCount').textContent = violations;
+            document.getElementById('graceCount').textContent = grace;
+            document.getElementById('totalSkus').textContent = total;
+
+            // Show violation alert if any
+            if (violations > 0) {
+                const violationList = dailyChecks
+                    .filter(c => c.status === 'violation')
+                    .map(c => `<div>• ${c.sku} at ${c.shop}: ₽${c.price} (MAP: ₽${c.map})</div>`)
+                    .join('');
+                document.getElementById('violationList').innerHTML = violationList;
+                document.getElementById('violationAlert').style.display = 'block';
+            } else {
+                document.getElementById('violationAlert').style.display = 'none';
+            }
+        }
+
+        function clearDailyChecks() {
+            if (confirm('Clear all daily checks? This cannot be undone.')) {
+                dailyChecks = [];
+                renderDailyChecks();
+                updateSummary();
+            }
+        }
+
+        function addMapEntry() {
+            const sku = document.getElementById('mapSku').value;
+            const product = document.getElementById('mapProduct').value;
+            const anchor = parseFloat(document.getElementById('mapAnchor').value);
+            const map = parseFloat(document.getElementById('mapPrice').value);
+            const category = document.getElementById('mapCategory').value;
+
+            if (!sku || !product || !anchor) {
+                alert('Please fill in SKU, Product Name, and Gold Apple Anchor');
+                return;
+            }
+
+            const entry = {
+                sku,
+                product,
+                anchor,
+                map: Math.max(anchor * 0.95, 2000),
+                category,
+                updated: new Date().toLocaleDateString('ru-RU')
+            };
+
+            mapSheet.push(entry);
+            renderMapSheet();
+            
+            // Clear inputs
+            document.getElementById('mapSku').value = '';
+            document.getElementById('mapProduct').value = '';
+            document.getElementById('mapAnchor').value = '';
+            document.getElementById('mapPrice').value = '';
+        }
+
+        function renderMapSheet() {
+            const tbody = document.getElementById('mapSheetTable');
+            if (mapSheet.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999; padding: 30px;">No SKUs in MAP Sheet. Add your first SKU above.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = mapSheet.map((entry, index) => `
+                <tr>
+                    <td><strong>${entry.sku}</strong></td>
+                    <td>${entry.product}</td>
+                    <td>₽${entry.anchor.toFixed(2)}</td>
+                    <td><strong>₽${entry.map.toFixed(2)}</strong></td>
+                    <td><span class="status-${entry.category === 'Clearance' ? 'clearance' : 'compliant'}">${entry.category}</span></td>
+                    <td>${entry.updated}</td>
+                    <td><button class="danger" style="padding: 5px 10px; font-size: 12px;" onclick="removeMapEntry(${index})">Delete</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function removeMapEntry(index) {
+            mapSheet.splice(index, 1);
+            renderMapSheet();
+        }
+
+        function addFboCheck() {
+            const sku = document.getElementById('fboSku').value;
+            const shop = document.getElementById('fboShop').value;
+            const stock = parseInt(document.getElementById('fboStock').value);
+            const salesRate = parseFloat(document.getElementById('fboSalesRate').value);
+            const lastSale = document.getElementById('fboLastSale').value;
+            const action = document.getElementById('fboAction').value;
+
+            if (!sku || !shop || !stock || !salesRate) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const daysCover = Math.round(stock / salesRate);
+
+            const check = {
+                date: new Date().toLocaleDateString('ru-RU'),
+                sku,
+                shop,
+                stock,
+                salesRate,
+                daysCover,
+                lastSale,
+                action
+            };
+
+            fboChecks.push(check);
+            renderFboChecks();
+            
+            // Clear inputs
+            document.getElementById('fboSku').value = '';
+            document.getElementById('fboStock').value = '';
+            document.getElementById('fboSalesRate').value = '';
+            document.getElementById('fboLastSale').value = '';
+        }
+
+        function renderFboChecks() {
+            const tbody = document.getElementById('fboTable');
+            if (fboChecks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #999; padding: 30px;">No storage checks recorded. Add your first check above.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = fboChecks.map((check, index) => `
+                <tr style="background: ${check.daysCover > 30 ? '#ffebee' : check.daysCover > 21 ? '#fff9c4' : 'white'}">
+                    <td>${check.date}</td>
+                    <td><strong>${check.sku}</strong></td>
+                    <td>${check.shop}</td>
+                    <td>${check.stock}</td>
+                    <td>${check.salesRate}</td>
+                    <td><strong>${check.daysCover} days</strong></td>
+                    <td>${check.lastSale || 'N/A'}</td>
+                    <td>${check.action}</td>
+                    <td><button class="danger" style="padding: 5px 10px; font-size: 12px;" onclick="removeFboCheck(${index})">Delete</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function removeFboCheck(index) {
+            fboChecks.splice(index, 1);
+            renderFboChecks();
+        }
+
+        function addDailyReport() {
+            const day = parseInt(document.getElementById('reportDay').value);
+            const date = document.getElementById('reportDate').value;
+            const skus = parseInt(document.getElementById('reportSkus').value);
+            const violations = parseInt(document.getElementById('reportViolations').value);
+            const complaints = parseInt(document.getElementById('reportComplaints').value);
+            const notes = document.getElementById('reportNotes').value;
+
+            if (!day || !date || !skus) {
+                alert('Please fill in Day, Date, and SKUs Checked');
+                return;
+            }
+
+            const report = {
+                day,
+                date,
+                skus,
+                violations: violations || 0,
+                complaints: complaints || 0,
+                status: violations === 0 ? 'Success' : 'Issues Found',
+                notes
+            };
+
+            pilotReports.push(report);
+            renderPilotReports();
+            updatePilotKPIs();
+            
+            // Clear inputs
+            document.getElementById('reportDay').value = '';
+            document.getElementById('reportDate').value = '';
+            document.getElementById('reportSkus').value = '';
+            document.getElementById('reportViolations').value = '';
+            document.getElementById('reportComplaints').value = '';
+            document.getElementById('reportNotes').value = '';
+        }
+
+        function renderPilotReports() {
+            const tbody = document.getElementById('pilotReportTable');
+            if (pilotReports.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999; padding: 30px;">No daily reports yet. Complete Day 1 above to begin tracking.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = pilotReports.map(report => `
+                <tr>
+                    <td><strong>Day ${report.day}</strong></td>
+                    <td>${report.date}</td>
+                    <td>${report.skus}</td>
+                    <td style="color: ${report.violations > 0 ? '#c62828' : '#2e7d32'}">${report.violations}</td>
+                    <td style="color: ${report.complaints > 0 ? '#c62828' : '#2e7d32'}">${report.complaints}</td>
+                    <td><span class="status-${report.status === 'Success' ? 'compliant' : 'violation'}">${report.status}</span></td>
+                    <td>${report.notes || 'None'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePilotKPIs() {
+            const totalViolations = pilotReports.reduce((sum, r) => sum + r.violations, 0);
+            const totalComplaints = pilotReports.reduce((sum, r) => sum + r.complaints, 0);
+            const totalChecks = pilotReports.reduce((sum, r) => sum + r.skus, 0);
+            const complianceRate = totalChecks > 0 ? (((totalChecks - totalViolations) / totalChecks) * 100).toFixed(1) : 100;
+
+            document.getElementById('pilotDays').textContent = `${pilotReports.length} / 7`;
+            document.getElementById('totalViolations').textContent = totalViolations;
+            document.getElementById('complianceRate').textContent = `${complianceRate}%`;
+            document.getElementById('gaComplaints').textContent = totalComplaints;
+        }
+
+        function exportDailyReport() {
+            const csv = 'Time,SKU,Shop,MAP Price,Current Price,Difference,Status\n' +
+                dailyChecks.map(c => `${c.time},${c.sku},${c.shop},${c.map},${c.price},${c.difference},${c.status}`).join('\n');
+            downloadCSV(csv, `MAP_Daily_Report_${new Date().toISOString().split('T')[0]}.csv`);
+        }
+
+        function exportMapSheet() {
+            const csv = 'SKU,Product Name,Gold Apple Anchor,MAP Price,Category,Last Updated\n' +
+                mapSheet.map(e => `${e.sku},${e.product},${e.anchor},${e.map},${e.category},${e.updated}`).join('\n');
+            downloadCSV(csv, `MAP_Sheet_${new Date().toISOString().split('T')[0]}.csv`);
+        }
+
+        function exportFboReport() {
+            const csv = 'Date,SKU,Shop,Stock,Daily Sales,Days Cover,Last Sale,Action Required\n' +
+                fboChecks.map(c => `${c.date},${c.sku},${c.shop},${c.stock},${c.salesRate},${c.daysCover},${c.lastSale},${c.action}`).join('\n');
+            downloadCSV(csv, `FBO_Storage_Report_${new Date().toISOString().split('T')[0]}.csv`);
+        }
+
+        function exportFullPilotReport() {
+            const csv = 'Day,Date,SKUs Checked,Violations,GA Complaints,Status,Notes\n' +
+                pilotReports.map(r => `${r.day},${r.date},${r.skus},${r.violations},${r.complaints},${r.status},"${r.notes}"`).join('\n');
+            downloadCSV(csv, `7Day_Pilot_Full_Report_${new Date().toISOString().split('T')[0]}.csv`);
+        }
+
+        function downloadCSV(csv, filename) {
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Calculate days cover automatically when stock or sales rate changes
+        document.getElementById('fboStock').addEventListener('input', calculateDaysCover);
+        document.getElementById('fboSalesRate').addEventListener('input', calculateDaysCover);
+
+        function calculateDaysCover() {
+            const stock = parseInt(document.getElementById('fboStock').value) || 0;
+            const salesRate = parseFloat(document.getElementById('fboSalesRate').value) || 0;
+            if (stock && salesRate) {
+                document.getElementById('fboDaysCover').value = Math.round(stock / salesRate);
+            }
+        }
+    </script>
+</body>
+</html>
